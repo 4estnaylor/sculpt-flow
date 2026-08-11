@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c1a17">
+<title>Sculpt Flow</title>
+<style>
+:root{
+  --bg:#faf7f2; --card:#ffffff; --ink:#2a2620; --ink-soft:#6b6257; --ink-faint:#a39a8d;
+  --accent:#b5654a; --accent-soft:#f3e2da; --line:#e8e1d6;
+  --ok:#5a7d5a; --warn:#c19a3f; --over:#b54a4a;
+  --eq-body:#8a8f7a; --eq-light:#7a95a8; --eq-heavy:#4a6b8a; --eq-band:#a87a95;
+  --radius:14px; --shadow:0 1px 3px rgba(42,38,32,.08);
+  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-size:16px; line-height:1.45;
+  padding-bottom:calc(84px + var(--safe-bottom));
+  min-height:100vh;
+}
+body.practicing{padding-bottom:0;}
+h1,h2,h3{margin:0; font-weight:650;}
+button{font-family:inherit; border:none; background:none; cursor:pointer; color:inherit; font-size:inherit; padding:0;}
+input,textarea,select{font-family:inherit; font-size:16px; color:var(--ink);}
+input[type=text],input[type=number],textarea,select{
+  width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card);
+}
+textarea{resize:vertical; min-height:44px;}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent-soft); border-color:var(--accent);}
+label.f{display:block; font-size:13px; font-weight:600; color:var(--ink-soft); margin:14px 0 4px;}
+
+/* ---------- layout ---------- */
+.view{display:none; padding:calc(12px + var(--safe-top)) 16px 16px; max-width:560px; margin:0 auto;}
+.view.active{display:block;}
+.topbar{display:flex; align-items:center; gap:10px; margin-bottom:14px; min-height:38px;}
+.topbar h1{font-size:22px; flex:1;}
+.topbar .back{font-size:15px; color:var(--accent); font-weight:600; padding:6px 8px 6px 0;}
+
+/* ---------- tab bar ---------- */
+#tabbar{
+  position:fixed; bottom:0; left:0; right:0; z-index:50;
+  display:flex; background:var(--card); border-top:1px solid var(--line);
+  padding-bottom:var(--safe-bottom);
+}
+#tabbar button{flex:1; padding:10px 0 8px; text-align:center; color:var(--ink-faint); font-size:11px; font-weight:600;}
+#tabbar button .ico{display:block; font-size:22px; line-height:1.2;}
+#tabbar button.on{color:var(--accent);}
+body.practicing #tabbar{display:none;}
+
+/* ---------- cards & lists ---------- */
+.card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; margin-bottom:12px;}
+.muted{color:var(--ink-soft); font-size:14px;}
+.faint{color:var(--ink-faint); font-size:13px;}
+.btn{
+  display:inline-block; background:var(--accent); color:#fff; font-weight:600;
+  padding:11px 18px; border-radius:12px; text-align:center;
+}
+.btn.secondary{background:var(--accent-soft); color:var(--accent);}
+.btn.ghost{background:none; color:var(--accent); padding:8px 10px;}
+.btn.danger{background:none; color:var(--over);}
+.btn.small{padding:7px 12px; font-size:14px; border-radius:10px;}
+.btn.block{display:block; width:100%;}
+.btn:disabled{opacity:.4;}
+.row{display:flex; gap:10px; align-items:center;}
+.row .grow{flex:1;}
+.empty{
+  text-align:center; color:var(--ink-faint); padding:36px 20px; font-size:15px;
+  border:1.5px dashed var(--line); border-radius:var(--radius); margin-top:10px;
+}
+
+/* ---------- badges ---------- */
+.badge{
+  display:inline-block; font-size:11px; font-weight:700; letter-spacing:.3px;
+  padding:2px 8px; border-radius:20px; color:#fff; vertical-align:middle; white-space:nowrap;
+}
+.badge.eq-bodyweight{background:var(--eq-body);}
+.badge.eq-light{background:var(--eq-light);}
+.badge.eq-heavy{background:var(--eq-heavy);}
+.badge.eq-bands{background:var(--eq-band);}
+.badge.side{background:var(--ink-soft);}
+.badge.reps{background:none; color:var(--ink-soft); border:1px solid var(--line);}
+
+/* ---------- builder ---------- */
+.budget-summary{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px;}
+.budget-summary .total{font-size:26px; font-weight:700;}
+.bar{height:6px; border-radius:3px; background:var(--line); overflow:hidden; margin-top:6px;}
+.bar i{display:block; height:100%; background:var(--ok); border-radius:3px;}
+.bar i.warn{background:var(--warn);} .bar i.over{background:var(--over);}
+.t-ok{color:var(--ok);} .t-warn{color:var(--warn);} .t-over{color:var(--over);}
+
+.subsec{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); margin-bottom:14px; overflow:hidden;}
+.subsec-head{padding:12px 14px 10px; border-bottom:1px solid var(--line);}
+.subsec-head .titlerow{display:flex; align-items:center; gap:8px;}
+.subsec-head h3{font-size:17px; flex:1;}
+.subsec-head .times{font-size:13px; font-weight:600;}
+.item{
+  display:flex; align-items:center; gap:10px; padding:10px 14px;
+  border-bottom:1px solid var(--line);
+}
+.item:last-child{border-bottom:none;}
+.item .thumb{width:40px; height:40px; border-radius:8px; object-fit:cover; background:var(--accent-soft); flex-shrink:0;}
+.item .main{flex:1; min-width:0;}
+.item .name{font-weight:600; font-size:15px;}
+.item .meta{font-size:12.5px; color:var(--ink-soft); display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:2px;}
+.item .dur{font-size:14px; font-weight:600; color:var(--ink-soft); white-space:nowrap;}
+.item.selected{background:var(--accent-soft);}
+.eq-switch{
+  display:flex; align-items:center; gap:6px; padding:3px 14px; font-size:11.5px; font-weight:700;
+  color:var(--warn); background:#faf3e2; letter-spacing:.3px; text-transform:uppercase;
+}
+.subsec-foot{padding:8px 10px; display:flex; gap:6px; flex-wrap:wrap;}
+
+/* mirror mode banner */
+#mirrorBanner{
+  position:fixed; left:0; right:0; bottom:calc(56px + var(--safe-bottom)); z-index:60;
+  background:var(--ink); color:#fff; padding:12px 16px; display:none;
+  align-items:center; gap:12px;
+}
+#mirrorBanner.on{display:flex;}
+#mirrorBanner .btn{background:var(--accent);}
+
+/* ---------- modal ---------- */
+.modal-wrap{
+  position:fixed; inset:0; z-index:100; background:rgba(42,38,32,.45); display:none;
+  align-items:flex-end; justify-content:center;
+}
+.modal-wrap.on{display:flex;}
+.modal{
+  background:var(--bg); width:100%; max-width:560px; max-height:88vh; overflow-y:auto;
+  border-radius:18px 18px 0 0; padding:18px 16px calc(20px + var(--safe-bottom));
+  -webkit-overflow-scrolling:touch;
+}
+.modal h2{font-size:19px; margin-bottom:10px;}
+.sheet-list button.opt{
+  display:block; width:100%; text-align:left; padding:13px 12px; font-size:16px;
+  background:var(--card); border-radius:10px; margin-bottom:8px; box-shadow:var(--shadow);
+}
+
+/* ---------- library ---------- */
+.lib-item{display:flex; align-items:center; gap:12px; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:10px 12px; margin-bottom:10px;}
+.lib-item .thumb{width:52px; height:52px; border-radius:10px; object-fit:cover; background:var(--accent-soft); flex-shrink:0; display:flex; align-items:center; justify-content:center; color:var(--accent); font-size:22px;}
+.lib-item .main{flex:1; min-width:0;}
+.lib-item .name{font-weight:600;}
+.eq-filter{display:flex; gap:6px; margin:10px 0; flex-wrap:wrap;}
+.eq-filter button{font-size:13px; font-weight:600; padding:6px 12px; border-radius:20px; background:var(--card); color:var(--ink-soft); box-shadow:var(--shadow);}
+.eq-filter button.on{background:var(--ink); color:#fff;}
+
+/* cue list editor */
+.cue-line{display:flex; gap:8px; margin-bottom:6px; align-items:flex-start;}
+.cue-line textarea{flex:1;}
+.cue-line .rm{color:var(--ink-faint); font-size:18px; padding:10px 4px;}
+.photo-box{margin-top:6px;}
+.photo-box img{width:100%; max-height:260px; object-fit:cover; border-radius:12px;}
+.seg{display:flex; background:var(--line); border-radius:10px; padding:3px; margin-top:4px;}
+.seg button{flex:1; padding:8px 4px; border-radius:8px; font-size:14px; font-weight:600; color:var(--ink-soft);}
+.seg button.on{background:var(--card); color:var(--ink); box-shadow:var(--shadow);}
+
+/* ---------- practice ---------- */
+#view-practice{padding:0; max-width:none;}
+.pr-wrap{display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; max-width:560px; margin:0 auto; padding:calc(10px + var(--safe-top)) 16px calc(12px + var(--safe-bottom));}
+.pr-top{display:flex; align-items:center; justify-content:space-between; font-size:14px; color:var(--ink-soft);}
+.pr-top .exit{color:var(--accent); font-weight:600; padding:8px 8px 8px 0;}
+.pr-subsec{
+  text-align:center; margin-top:6px; font-size:13px; font-weight:700; letter-spacing:1.5px;
+  text-transform:uppercase; color:var(--accent);
+}
+.pr-newsec{
+  text-align:center; background:var(--accent); color:#fff; border-radius:12px; padding:8px 10px;
+  margin-top:8px; font-weight:700; font-size:14px; animation:pop .35s ease;
+}
+@keyframes pop{from{transform:scale(.92); opacity:0;} to{transform:scale(1); opacity:1;}}
+.pr-main{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:10px 0;}
+.pr-name{font-size:34px; font-weight:750; line-height:1.15; margin:6px 0;}
+.pr-badges{display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin:4px 0 10px;}
+.pr-img{max-width:78%; max-height:26vh; border-radius:14px; object-fit:cover; margin:8px 0;}
+.pr-timer{font-size:40px; font-weight:300; font-variant-numeric:tabular-nums; color:var(--ink-soft); margin:4px 0;}
+.pr-cues{width:100%; text-align:left; margin-top:8px;}
+.pr-cues .cgroup{margin-bottom:12px;}
+.pr-cues .clabel{font-size:11.5px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--accent); margin-bottom:3px;}
+.pr-cues ul{margin:0; padding-left:20px;}
+.pr-cues li{margin-bottom:3px; font-size:15.5px;}
+.pr-reveal{margin-top:14px;}
+.pr-progress{font-size:13px; color:var(--ink-faint); text-align:center; margin-bottom:8px;}
+.pr-nav{display:flex; gap:10px;}
+.pr-nav button{
+  flex:1; padding:16px 0; border-radius:14px; font-size:17px; font-weight:700;
+}
+.pr-nav .prev{background:var(--card); color:var(--ink-soft); box-shadow:var(--shadow);}
+.pr-nav .next{background:var(--accent); color:#fff;}
+.pr-nav .next.finish{background:var(--ok);}
+.pr-done{text-align:center; padding:60px 20px;}
+.pr-done .big{font-size:44px;}
+
+/* practice setup */
+.setup-opt{margin-bottom:14px;}
+
+/* toast */
+#toast{
+  position:fixed; bottom:calc(76px + var(--safe-bottom)); left:50%; transform:translateX(-50%);
+  background:var(--ink); color:#fff; padding:9px 18px; border-radius:22px; font-size:14px; font-weight:600;
+  opacity:0; transition:opacity .25s; pointer-events:none; z-index:200; white-space:nowrap;
+}
+#toast.on{opacity:.95;}
+.drag-handle{color:var(--ink-faint); font-size:18px; padding:6px; cursor:grab; touch-action:none;}
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<!-- ============ SEQUENCE (builder) ============ -->
+<div class="view" id="view-seq"></div>
+
+<!-- ============ LIBRARY ============ -->
+<div class="view" id="view-lib"></div>
+
+<!-- ============ POSTURE EDITOR ============ -->
+<div class="view" id="view-posture"></div>
+
+<!-- ============ PRACTICE SETUP ============ -->
+<div class="view" id="view-setup"></div>
+
+<!-- ============ PRACTICE ============ -->
+<div class="view" id="view-practice"></div>
+
+<!-- ============ SETTINGS / BACKUP ============ -->
+<div class="view" id="view-more"></div>
+
+<div id="mirrorBanner">
+  <div class="grow" style="flex:1"><b id="mirrorCount">0 selected</b><br><span style="font-size:12.5px;opacity:.8">Tap movements to select a run, then mirror it</span></div>
+  <button class="btn small" id="mirrorGo">Mirror ⇄</button>
+  <button class="btn small" style="background:#555" id="mirrorCancel">Done</button>
+</div>
+
+<div class="modal-wrap" id="modalWrap"><div class="modal" id="modalBody"></div></div>
+
+<nav id="tabbar">
+  <button data-tab="seq" class="on"><span class="ico">☰</span>Sequence</button>
+  <button data-tab="lib"><span class="ico">✦</span>Library</button>
+  <button data-tab="setup"><span class="ico">▶</span>Practice</button>
+  <button data-tab="more"><span class="ico">⋯</span>More</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   Sculpt Flow — single-file yoga sculpt sequence builder & practice
+   Data lives in localStorage (JSON) + IndexedDB (photos).
+   ================================================================ */
+
+const EQUIP = {
+  bodyweight:{label:"Bodyweight", short:"Body"},
+  light:{label:"Light DBs", short:"Light"},
+  heavy:{label:"Heavy DBs", short:"Heavy"},
+  bands:{label:"Bands", short:"Bands"},
+};
+const SIDES = {R:"Right", L:"Left", B:"Both"};
+const LS_KEY = "sculptflow.v1";
+
+const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4);
+
+/* ---------------- default data ---------------- */
+function defaultData(){
+  return {
+    version:1,
+    postures:[],   // {id,name,equipment,setupCues[],implementingCues[],generalCues[],modifications[],defaultDuration,defaultReps,photoId}
+    sequences:[{
+      id:uid(), name:"Yoga Sculpt 45", targetMinutes:45,
+      subsections:[
+        {id:uid(), title:"Arrive and Breathe", budgetMinutes:5, items:[]},
+        {id:uid(), title:"Warm-up + Flow", budgetMinutes:5, items:[]},
+        {id:uid(), title:"Sculpt Flow + Weights", budgetMinutes:8, items:[]},
+        {id:uid(), title:"Lower Body Sculpt", budgetMinutes:8, items:[]},
+        {id:uid(), title:"Cardio Burst", budgetMinutes:4, items:[]},
+        {id:uid(), title:"Upper Body + Balance", budgetMinutes:8, items:[]},
+        {id:uid(), title:"Cardio Burst 2", budgetMinutes:4, items:[]},
+        {id:uid(), title:"Core Finisher", budgetMinutes:5, items:[]},
+      ]
+    }],
+    currentSequenceId:null,
+  };
+}
+
+/* ---------------- storage ---------------- */
+let DB = null;
+function loadData(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ DB = JSON.parse(raw); return; }
+  }catch(e){ console.warn("load failed", e); }
+  DB = defaultData();
+  saveData();
+}
+function saveData(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+  catch(e){ toast("⚠️ Could not save — storage full?"); console.error(e); }
+}
+function seq(){
+  let s = DB.sequences.find(s=>s.id===DB.currentSequenceId);
+  if(!s) s = DB.sequences[0];
+  return s;
+}
+function posture(id){ return DB.postures.find(p=>p.id===id); }
+
+/* ---------------- IndexedDB for photos ---------------- */
+let idb = null;
+function idbOpen(){
+  return new Promise((res,rej)=>{
+    const rq = indexedDB.open("sculptflow-photos", 1);
+    rq.onupgradeneeded = e => e.target.result.createObjectStore("photos");
+    rq.onsuccess = e => { idb = e.target.result; res(); };
+    rq.onerror = e => rej(e);
+  });
+}
+function photoPut(id, blob){
+  return new Promise((res,rej)=>{
+    const tx = idb.transaction("photos","readwrite");
+    tx.objectStore("photos").put(blob, id);
+    tx.oncomplete = res; tx.onerror = rej;
+  });
+}
+function photoGet(id){
+  return new Promise((res)=>{
+    if(!idb || !id) return res(null);
+    const rq = idb.transaction("photos").objectStore("photos").get(id);
+    rq.onsuccess = ()=>res(rq.result || null);
+    rq.onerror = ()=>res(null);
+  });
+}
+function photoDel(id){
+  if(!idb || !id) return;
+  idb.transaction("photos","readwrite").objectStore("photos").delete(id);
+}
+const photoUrlCache = {};
+async function photoUrl(id){
+  if(!id) return null;
+  if(photoUrlCache[id]) return photoUrlCache[id];
+  const b = await photoGet(id);
+  if(!b) return null;
+  photoUrlCache[id] = URL.createObjectURL(b);
+  return photoUrlCache[id];
+}
+function compressImage(file, maxDim=1000, quality=0.8){
+  return new Promise((res,rej)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      let {width:w, height:h} = img;
+      const scale = Math.min(1, maxDim/Math.max(w,h));
+      w = Math.round(w*scale); h = Math.round(h*scale);
+      const c = document.createElement("canvas");
+      c.width=w; c.height=h;
+      c.getContext("2d").drawImage(img,0,0,w,h);
+      c.toBlob(b=> b?res(b):rej(new Error("compress failed")), "image/jpeg", quality);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/* ---------------- helpers ---------------- */
+function esc(s){ return (s??"").toString().replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtSec(sec){
+  sec = Math.round(sec||0);
+  const m = Math.floor(sec/60), s = sec%60;
+  return m + ":" + String(s).padStart(2,"0");
+}
+function fmtMin(sec){ // e.g. "7.5 min"
+  const m = (sec/60);
+  return (Math.round(m*10)/10) + " min";
+}
+function subsecTotal(sub){ return sub.items.reduce((a,i)=>a+(i.durationSec||0),0); }
+function seqTotal(s){ return s.subsections.reduce((a,sub)=>a+subsecTotal(sub),0); }
+function budgetTotal(s){ return s.subsections.reduce((a,sub)=>a+(sub.budgetMinutes||0)*60,0); }
+function statusClass(actual, budget){
+  if(budget<=0) return "";
+  if(actual > budget) return "over";
+  if(actual > budget*0.9) return "warn";
+  return "ok";
+}
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("on"), 2200);
+}
+function eqBadge(eq){ return `<span class="badge eq-${eq}">${EQUIP[eq]?.short || eq}</span>`; }
+function sideBadge(side){ return side && side!=="B" ? `<span class="badge side">${side==="R"?"Right":"Left"}</span>` : ""; }
+
+/* ---------------- modal ---------------- */
+const modalWrap = document.getElementById("modalWrap");
+const modalBody = document.getElementById("modalBody");
+function openModal(html){ modalBody.innerHTML = html; modalWrap.classList.add("on"); }
+function closeModal(){ modalWrap.classList.remove("on"); modalBody.innerHTML=""; }
+modalWrap.addEventListener("click", e=>{ if(e.target===modalWrap) closeModal(); });
+
+/* ---------------- navigation ---------------- */
+let currentView = "seq";
+function show(view){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+view).classList.add("active");
+  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on", b.dataset.tab===view));
+  document.body.classList.toggle("practicing", view==="practice");
+  currentView = view;
+  if(view==="seq") renderSeq();
+  if(view==="lib") renderLib();
+  if(view==="setup") renderSetup();
+  if(view==="more") renderMore();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("#tabbar button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    if(mirrorMode) exitMirror();
+    show(b.dataset.tab);
+  });
+});
+
+/* ================================================================
+   SEQUENCE BUILDER
+   ================================================================ */
+let mirrorMode = false;
+let mirrorSel = [];   // array of {subId, itemId} — must stay contiguous in one subsection
+
+function renderSeq(){
+  const s = seq();
+  const total = seqTotal(s);
+  const target = (s.targetMinutes||0)*60;
+  const budgets = budgetTotal(s);
+  const cls = statusClass(total, target);
+  const pct = target>0 ? Math.min(100, total/target*100) : 0;
+
+  let html = `
+  <div class="topbar">
+    <h1>${esc(s.name)}</h1>
+    <button class="btn ghost" onclick="editSeqMeta()">Edit</button>
+  </div>
+  <div class="card">
+    <div class="budget-summary">
+      <div><span class="total t-${cls||'ok'}">${fmtSec(total)}</span> <span class="muted">of ${s.targetMinutes} min class</span></div>
+      <div class="muted">${fmtMin(budgets)} budgeted</div>
+    </div>
+    <div class="bar"><i class="${cls}" style="width:${pct}%"></i></div>
+    ${budgets !== target ? `<div class="faint" style="margin-top:6px">Subsection budgets add to ${fmtMin(budgets)} vs the ${s.targetMinutes}-min target</div>`:""}
+  </div>`;
+
+  let prevEq = null; // equipment carry across subsections
+  s.subsections.forEach((sub, si)=>{
+    const st = subsecTotal(sub);
+    const sb = (sub.budgetMinutes||0)*60;
+    const scls = statusClass(st, sb);
+    html += `<div class="subsec" data-sub="${sub.id}">
+      <div class="subsec-head">
+        <div class="titlerow">
+          <h3>${esc(sub.title)}</h3>
+          <span class="times t-${scls||'ok'}">${fmtSec(st)} / ${sub.budgetMinutes} min</span>
+          <button class="btn ghost small" onclick="editSubsec('${sub.id}')">✎</button>
+        </div>
+        ${sb>0?`<div class="bar"><i class="${scls}" style="width:${Math.min(100, sb>0?st/sb*100:0)}%"></i></div>`:""}
+      </div>`;
+
+    sub.items.forEach((it, ii)=>{
+      const p = posture(it.postureId);
+      if(!p) return;
+      if(prevEq && p.equipment !== prevEq){
+        html += `<div class="eq-switch">⇅ switch: ${EQUIP[prevEq]?.short} → ${EQUIP[p.equipment]?.short}</div>`;
+      }
+      prevEq = p.equipment;
+      const selected = mirrorMode && mirrorSel.some(m=>m.itemId===it.id);
+      html += `<div class="item ${selected?'selected':''}" data-item="${it.id}" onclick="itemTap('${sub.id}','${it.id}')">
+        <img class="thumb ${p.photoId?'':'hidden'}" data-photo="${p.photoId||''}" alt="">
+        <div class="main">
+          <div class="name">${esc(p.name)} ${sideBadge(it.side)}</div>
+          <div class="meta">${eqBadge(p.equipment)}${it.reps?`<span class="badge reps">${it.reps} reps</span>`:""}</div>
+        </div>
+        <div class="dur">${fmtSec(it.durationSec)}</div>
+        ${!mirrorMode?`<div class="drag-handle" onclick="event.stopPropagation();itemMenu('${sub.id}','${it.id}')">⋮</div>`:""}
+      </div>`;
+    });
+
+    html += `<div class="subsec-foot">
+      <button class="btn secondary small" onclick="addMovement('${sub.id}')">+ Add movement</button>
+      ${sub.items.length>0 && !mirrorMode?`<button class="btn ghost small" onclick="startMirror('${sub.id}')">⇄ Mirror</button>`:""}
+    </div></div>`;
+  });
+
+  html += `<button class="btn ghost block" onclick="addSubsec()">+ Add subsection</button>`;
+  document.getElementById("view-seq").innerHTML = html;
+  hydratePhotos(document.getElementById("view-seq"));
+}
+
+async function hydratePhotos(root){
+  for(const img of root.querySelectorAll("img[data-photo]")){
+    const id = img.dataset.photo;
+    if(!id) continue;
+    const url = await photoUrl(id);
+    if(url) img.src = url; else img.classList.add("hidden");
+  }
+}
+
+/* ----- sequence meta ----- */
+function editSeqMeta(){
+  const s = seq();
+  openModal(`
+    <h2>Sequence</h2>
+    <label class="f">Name</label>
+    <input type="text" id="m_name" value="${esc(s.name)}">
+    <label class="f">Target class length (minutes)</label>
+    <input type="number" id="m_target" inputmode="decimal" value="${s.targetMinutes}">
+    <div class="row" style="margin-top:18px">
+      <button class="btn block grow" onclick="saveSeqMeta()">Save</button>
+    </div>`);
+}
+function saveSeqMeta(){
+  const s = seq();
+  s.name = document.getElementById("m_name").value.trim() || s.name;
+  s.targetMinutes = parseFloat(document.getElementById("m_target").value) || s.targetMinutes;
+  saveData(); closeModal(); renderSeq();
+}
+
+/* ----- subsections ----- */
+function addSubsec(){
+  const s = seq();
+  s.subsections.push({id:uid(), title:"New subsection", budgetMinutes:5, items:[]});
+  saveData(); renderSeq();
+  editSubsec(s.subsections[s.subsections.length-1].id);
+}
+function editSubsec(subId){
+  const s = seq();
+  const sub = s.subsections.find(x=>x.id===subId);
+  const idx = s.subsections.indexOf(sub);
+  openModal(`
+    <h2>Subsection</h2>
+    <label class="f">Title</label>
+    <input type="text" id="m_title" value="${esc(sub.title)}">
+    <label class="f">Time budget (minutes)</label>
+    <input type="number" id="m_budget" inputmode="decimal" step="0.5" value="${sub.budgetMinutes}">
+    <div class="row" style="margin-top:18px">
+      <button class="btn block grow" onclick="saveSubsec('${subId}')">Save</button>
+    </div>
+    <div class="row" style="margin-top:10px; justify-content:space-between">
+      <span>
+        <button class="btn ghost small" ${idx===0?"disabled":""} onclick="moveSubsec('${subId}',-1)">↑ Move up</button>
+        <button class="btn ghost small" ${idx===s.subsections.length-1?"disabled":""} onclick="moveSubsec('${subId}',1)">↓ Move down</button>
+      </span>
+      <button class="btn danger small" onclick="delSubsec('${subId}')">Delete</button>
+    </div>`);
+}
+function saveSubsec(subId){
+  const sub = seq().subsections.find(x=>x.id===subId);
+  sub.title = document.getElementById("m_title").value.trim() || sub.title;
+  sub.budgetMinutes = parseFloat(document.getElementById("m_budget").value) || 0;
+  saveData(); closeModal(); renderSeq();
+}
+function moveSubsec(subId, dir){
+  const s = seq();
+  const i = s.subsections.findIndex(x=>x.id===subId);
+  const j = i+dir;
+  if(j<0||j>=s.subsections.length) return;
+  [s.subsections[i], s.subsections[j]] = [s.subsections[j], s.subsections[i]];
+  saveData(); closeModal(); renderSeq();
+}
+function delSubsec(subId){
+  const s = seq();
+  const sub = s.subsections.find(x=>x.id===subId);
+  if(sub.items.length>0 && !confirm(`Delete "${sub.title}" and its ${sub.items.length} movement(s)?`)) return;
+  s.subsections = s.subsections.filter(x=>x.id!==subId);
+  saveData(); closeModal(); renderSeq();
+}
+
+/* ----- add movement ----- */
+function addMovement(subId){
+  renderAddMovement(subId, "");
+}
+function renderAddMovement(subId, query){
+  const q = query.trim().toLowerCase();
+  const matches = DB.postures.filter(p=>p.name.toLowerCase().includes(q));
+  let list = matches.map(p=>`
+    <button class="opt" onclick="pickPosture('${subId}','${p.id}')">
+      ${esc(p.name)} &nbsp;${eqBadge(p.equipment)}
+      <span class="faint" style="float:right">${fmtSec(p.defaultDuration)}</span>
+    </button>`).join("");
+  if(query.trim() && !matches.some(p=>p.name.toLowerCase()===q)){
+    list += `<button class="opt" style="color:var(--accent);font-weight:600" onclick="createAndPick('${subId}')">＋ Create “${esc(query.trim())}”</button>`;
+  }
+  if(!DB.postures.length && !query.trim()){
+    list = `<div class="empty">Your library is empty.<br>Type a movement name above to create your first posture.</div>`;
+  }
+  openModal(`
+    <h2>Add movement</h2>
+    <input type="text" id="m_search" placeholder="Search or type a new name…" value="${esc(query)}"
+      oninput="renderAddMovement('${subId}', this.value)" autocomplete="off">
+    <div class="sheet-list" style="margin-top:10px">${list}</div>`);
+  const inp = document.getElementById("m_search");
+  inp.focus();
+  // keep cursor at end
+  const v = inp.value; inp.value=""; inp.value=v;
+}
+function createAndPick(subId){
+  const name = document.getElementById("m_search").value.trim();
+  if(!name) return;
+  const p = {id:uid(), name, equipment:"bodyweight", setupCues:[], implementingCues:[], generalCues:[],
+             modifications:[], defaultDuration:45, defaultReps:null, photoId:null};
+  DB.postures.push(p);
+  saveData();
+  pickPosture(subId, p.id, true);
+}
+function pickPosture(subId, pid, isNew){
+  const p = posture(pid);
+  const sub = seq().subsections.find(x=>x.id===subId);
+  sub.items.push({id:uid(), postureId:pid, durationSec:p.defaultDuration||45, reps:p.defaultReps||null, side:"B"});
+  saveData(); closeModal(); renderSeq();
+  if(isNew){
+    toast(`“${p.name}” added to library`);
+    setTimeout(()=>{ if(confirm(`Set up “${p.name}” now? (equipment, cues, photo)`)) openPosture(pid, "seq"); }, 250);
+  }
+}
+
+/* ----- item tap / menu ----- */
+function itemTap(subId, itemId){
+  if(mirrorMode){ mirrorToggle(subId, itemId); return; }
+  itemMenu(subId, itemId);
+}
+function itemMenu(subId, itemId){
+  const sub = seq().subsections.find(x=>x.id===subId);
+  const it = sub.items.find(x=>x.id===itemId);
+  const p = posture(it.postureId);
+  const idx = sub.items.indexOf(it);
+  const s = seq();
+  const subOpts = s.subsections.map(x=>`<option value="${x.id}" ${x.id===subId?"selected":""}>${esc(x.title)}</option>`).join("");
+  openModal(`
+    <h2>${esc(p.name)}</h2>
+    <div style="margin-bottom:4px">${eqBadge(p.equipment)}</div>
+    <label class="f">Duration for this placement</label>
+    <div class="row">
+      <input type="number" id="m_min" inputmode="numeric" style="width:80px" value="${Math.floor(it.durationSec/60)}" min="0"> <span class="muted">min</span>
+      <input type="number" id="m_sec" inputmode="numeric" style="width:80px" value="${it.durationSec%60}" min="0" max="59"> <span class="muted">sec</span>
+    </div>
+    <label class="f">Reps (optional)</label>
+    <input type="number" id="m_reps" inputmode="numeric" value="${it.reps??""}" placeholder="—">
+    <label class="f">Side</label>
+    <div class="seg" id="m_side">
+      <button data-v="B" class="${it.side==='B'?'on':''}" onclick="segPick(this)">Both</button>
+      <button data-v="R" class="${it.side==='R'?'on':''}" onclick="segPick(this)">Right</button>
+      <button data-v="L" class="${it.side==='L'?'on':''}" onclick="segPick(this)">Left</button>
+    </div>
+    <label class="f">Subsection</label>
+    <select id="m_moveto">${subOpts}</select>
+    <div class="row" style="margin-top:18px">
+      <button class="btn block grow" onclick="saveItem('${subId}','${itemId}')">Save</button>
+    </div>
+    <div class="row" style="margin-top:10px; justify-content:space-between">
+      <span>
+        <button class="btn ghost small" ${idx===0?"disabled":""} onclick="moveItem('${subId}','${itemId}',-1)">↑</button>
+        <button class="btn ghost small" ${idx===sub.items.length-1?"disabled":""} onclick="moveItem('${subId}','${itemId}',1)">↓</button>
+        <button class="btn ghost small" onclick="closeModal(); openPosture('${p.id}','seq')">Edit posture ↗</button>
+      </span>
+      <button class="btn danger small" onclick="delItem('${subId}','${itemId}')">Remove</button>
+    </div>`);
+}
+function segPick(btn){
+  btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.remove("on"));
+  btn.classList.add("on");
+}
+function saveItem(subId, itemId){
+  const s = seq();
+  const sub = s.subsections.find(x=>x.id===subId);
+  const it = sub.items.find(x=>x.id===itemId);
+  const mins = parseInt(document.getElementById("m_min").value)||0;
+  const secs = parseInt(document.getElementById("m_sec").value)||0;
+  it.durationSec = Math.max(0, mins*60+secs);
+  const reps = document.getElementById("m_reps").value;
+  it.reps = reps==="" ? null : (parseInt(reps)||null);
+  it.side = document.querySelector("#m_side button.on")?.dataset.v || "B";
+  const dest = document.getElementById("m_moveto").value;
+  if(dest !== subId){
+    sub.items = sub.items.filter(x=>x.id!==itemId);
+    s.subsections.find(x=>x.id===dest).items.push(it);
+  }
+  saveData(); closeModal(); renderSeq();
+}
+function moveItem(subId, itemId, dir){
+  const sub = seq().subsections.find(x=>x.id===subId);
+  const i = sub.items.findIndex(x=>x.id===itemId);
+  const j = i+dir;
+  if(j<0||j>=sub.items.length) return;
+  [sub.items[i], sub.items[j]] = [sub.items[j], sub.items[i]];
+  saveData(); closeModal(); renderSeq();
+}
+function delItem(subId, itemId){
+  const sub = seq().subsections.find(x=>x.id===subId);
+  sub.items = sub.items.filter(x=>x.id!==itemId);
+  saveData(); closeModal(); renderSeq();
+}
+
+/* ----- mirror mode ----- */
+function startMirror(subId){
+  mirrorMode = true; mirrorSel = []; mirrorSub = subId;
+  document.getElementById("mirrorBanner").classList.add("on");
+  updateMirrorBanner(); renderSeq();
+  toast("Tap movements to select a run");
+}
+let mirrorSub = null;
+function mirrorToggle(subId, itemId){
+  if(subId !== mirrorSub){ toast("Stay within one subsection"); return; }
+  const sub = seq().subsections.find(x=>x.id===subId);
+  const idx = sub.items.findIndex(x=>x.id===itemId);
+  const selIdx = mirrorSel.findIndex(m=>m.itemId===itemId);
+  if(selIdx>=0){ mirrorSel.splice(selIdx,1); }
+  else{
+    mirrorSel.push({subId, itemId, idx});
+    // enforce contiguity: keep only a contiguous run including latest tap
+    const idxs = mirrorSel.map(m=>sub.items.findIndex(x=>x.id===m.itemId)).sort((a,b)=>a-b);
+    const contiguous = idxs.every((v,k)=> k===0 || v===idxs[k-1]+1);
+    if(!contiguous){
+      mirrorSel = [{subId, itemId, idx}];
+      toast("Selection must be consecutive — restarted from this one");
+    }
+  }
+  updateMirrorBanner(); renderSeq();
+}
+function updateMirrorBanner(){
+  document.getElementById("mirrorCount").textContent = mirrorSel.length + " selected";
+  document.getElementById("mirrorGo").disabled = mirrorSel.length===0;
+}
+function exitMirror(){
+  mirrorMode = false; mirrorSel = []; mirrorSub = null;
+  document.getElementById("mirrorBanner").classList.remove("on");
+  renderSeq();
+}
+document.getElementById("mirrorCancel").addEventListener("click", exitMirror);
+document.getElementById("mirrorGo").addEventListener("click", ()=>{
+  if(!mirrorSel.length) return;
+  const sub = seq().subsections.find(x=>x.id===mirrorSub);
+  const idxs = mirrorSel.map(m=>sub.items.findIndex(x=>x.id===m.itemId)).sort((a,b)=>a-b);
+  const flip = {R:"L", L:"R", B:"B"};
+  const copies = idxs.map(i=>{
+    const src = sub.items[i];
+    return {...src, id:uid(), side:flip[src.side]||"B"};
+  });
+  sub.items.splice(idxs[idxs.length-1]+1, 0, ...copies);
+  saveData(); exitMirror();
+  toast(`Mirrored ${copies.length} movement(s) ⇄`);
+});
+
+/* ================================================================
+   LIBRARY
+   ================================================================ */
+let libFilter = "all";
+function renderLib(){
+  let list = DB.postures.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  if(libFilter!=="all") list = list.filter(p=>p.equipment===libFilter);
+  const filters = ["all", ...Object.keys(EQUIP)].map(k=>
+    `<button class="${libFilter===k?'on':''}" onclick="libFilter='${k}';renderLib()">${k==="all"?"All":EQUIP[k].short}</button>`).join("");
+  let html = `
+  <div class="topbar">
+    <h1>Library</h1>
+    <button class="btn small" onclick="newPosture()">+ New</button>
+  </div>
+  <div class="eq-filter">${filters}</div>`;
+  if(!list.length){
+    html += `<div class="empty">${DB.postures.length? "Nothing with this equipment yet." : "No postures yet.<br>Every movement you create lives here — cues, photo and all."}</div>`;
+  }
+  list.forEach(p=>{
+    const cueCount = (p.setupCues?.length||0)+(p.implementingCues?.length||0)+(p.generalCues?.length||0);
+    html += `<div class="lib-item" onclick="openPosture('${p.id}','lib')">
+      ${p.photoId?`<img class="thumb" data-photo="${p.photoId}" alt="">`:`<div class="thumb">✦</div>`}
+      <div class="main">
+        <div class="name">${esc(p.name)}</div>
+        <div class="faint">${eqBadge(p.equipment)} &nbsp;${fmtSec(p.defaultDuration)}${p.defaultReps?` · ${p.defaultReps} reps`:""}${cueCount?` · ${cueCount} cue${cueCount>1?"s":""}`:""}</div>
+      </div>
+      <span class="faint">›</span>
+    </div>`;
+  });
+  document.getElementById("view-lib").innerHTML = html;
+  hydratePhotos(document.getElementById("view-lib"));
+}
+function newPosture(){
+  const p = {id:uid(), name:"", equipment:"bodyweight", setupCues:[], implementingCues:[], generalCues:[],
+             modifications:[], defaultDuration:45, defaultReps:null, photoId:null};
+  DB.postures.push(p); saveData();
+  openPosture(p.id, "lib", true);
+}
+
+/* ---------------- posture editor ---------------- */
+let postureReturn = "lib";
+let editingPostureId = null;
+function openPosture(pid, returnTo, isNew){
+  postureReturn = returnTo || "lib";
+  editingPostureId = pid;
+  renderPosture(isNew);
+  show("posture");
+}
+function cueRows(kind, arr){
+  const rows = (arr||[]).map((c,i)=>`
+    <div class="cue-line">
+      <textarea rows="1" data-cue="${kind}" oninput="autoGrow(this)">${esc(c)}</textarea>
+      <button class="rm" onclick="this.parentElement.remove()">✕</button>
+    </div>`).join("");
+  return rows;
+}
+function renderPosture(isNew){
+  const p = posture(editingPostureId);
+  if(!p){ show(postureReturn); return; }
+  const eqSeg = Object.keys(EQUIP).map(k=>
+    `<button data-v="${k}" class="${p.equipment===k?'on':''}" onclick="segPick(this)">${EQUIP[k].short}</button>`).join("");
+  const html = `
+  <div class="topbar">
+    <button class="back" onclick="savePosture()">‹ Save</button>
+    <h1 style="font-size:18px">${isNew?"New posture":"Edit posture"}</h1>
+    <button class="btn danger small" onclick="delPosture()">Delete</button>
+  </div>
+
+  <label class="f">Name</label>
+  <input type="text" id="p_name" value="${esc(p.name)}" placeholder="e.g. Crescent Lunge with Curls">
+
+  <label class="f">Equipment</label>
+  <div class="seg" id="p_eq">${eqSeg}</div>
+
+  <div class="row" style="margin-top:4px">
+    <div class="grow">
+      <label class="f">Default duration (sec)</label>
+      <input type="number" id="p_dur" inputmode="numeric" value="${p.defaultDuration||45}">
+    </div>
+    <div class="grow">
+      <label class="f">Default reps</label>
+      <input type="number" id="p_reps" inputmode="numeric" value="${p.defaultReps??""}" placeholder="—">
+    </div>
+  </div>
+
+  <label class="f">Photo</label>
+  <div class="photo-box" id="p_photo">
+    ${p.photoId?`<img data-photo="${p.photoId}" alt=""><br>`:""}
+    <div class="row" style="margin-top:8px">
+      <button class="btn secondary small" onclick="document.getElementById('p_file').click()">${p.photoId?"Replace photo":"Add photo"}</button>
+      ${p.photoId?`<button class="btn danger small" onclick="removePhoto()">Remove</button>`:""}
+    </div>
+    <input type="file" id="p_file" accept="image/*" class="hidden" onchange="photoPicked(this)">
+  </div>
+
+  <label class="f">Setup cues</label>
+  <div id="cues-setup">${cueRows("setup", p.setupCues)}</div>
+  <button class="btn ghost small" onclick="addCueRow('setup')">+ setup cue</button>
+
+  <label class="f">Implementing cues</label>
+  <div id="cues-implementing">${cueRows("implementing", p.implementingCues)}</div>
+  <button class="btn ghost small" onclick="addCueRow('implementing')">+ implementing cue</button>
+
+  <label class="f">General cues</label>
+  <div id="cues-general">${cueRows("general", p.generalCues)}</div>
+  <button class="btn ghost small" onclick="addCueRow('general')">+ general cue</button>
+
+  <label class="f">Modifications (easier / harder options)</label>
+  <div id="cues-mods">${cueRows("mods", p.modifications)}</div>
+  <button class="btn ghost small" onclick="addCueRow('mods')">+ modification</button>
+
+  <div style="margin-top:24px">
+    <button class="btn block" onclick="savePosture()">Save posture</button>
+  </div>`;
+  document.getElementById("view-posture").innerHTML = html;
+  hydratePhotos(document.getElementById("view-posture"));
+  document.querySelectorAll("#view-posture textarea").forEach(autoGrow);
+}
+function autoGrow(t){ t.style.height="auto"; t.style.height = Math.min(120, t.scrollHeight)+"px"; }
+function addCueRow(kind){
+  const box = document.getElementById("cues-"+(kind==="mods"?"mods":kind));
+  const div = document.createElement("div");
+  div.className = "cue-line";
+  div.innerHTML = `<textarea rows="1" data-cue="${kind}" oninput="autoGrow(this)"></textarea>
+                   <button class="rm" onclick="this.parentElement.remove()">✕</button>`;
+  box.appendChild(div);
+  div.querySelector("textarea").focus();
+}
+function collectCues(kind){
+  return [...document.querySelectorAll(`#view-posture textarea[data-cue="${kind}"]`)]
+    .map(t=>t.value.trim()).filter(Boolean);
+}
+function savePosture(){
+  const p = posture(editingPostureId);
+  const name = document.getElementById("p_name").value.trim();
+  if(!name){
+    // brand-new & empty → discard silently
+    if(!p.name){ DB.postures = DB.postures.filter(x=>x.id!==p.id); saveData(); show(postureReturn); return; }
+  } else p.name = name;
+  p.equipment = document.querySelector("#p_eq button.on")?.dataset.v || "bodyweight";
+  p.defaultDuration = parseInt(document.getElementById("p_dur").value)||45;
+  const reps = document.getElementById("p_reps").value;
+  p.defaultReps = reps==="" ? null : (parseInt(reps)||null);
+  p.setupCues = collectCues("setup");
+  p.implementingCues = collectCues("implementing");
+  p.generalCues = collectCues("general");
+  p.modifications = collectCues("mods");
+  saveData();
+  show(postureReturn);
+}
+function delPosture(){
+  const p = posture(editingPostureId);
+  const usedCount = DB.sequences.reduce((a,s)=>a+s.subsections.reduce((b,sub)=>b+sub.items.filter(i=>i.postureId===p.id).length,0),0);
+  if(!confirm(`Delete “${p.name||"this posture"}”${usedCount?` and remove it from ${usedCount} spot(s) in your sequence`:""}?`)) return;
+  DB.sequences.forEach(s=>s.subsections.forEach(sub=>{ sub.items = sub.items.filter(i=>i.postureId!==p.id); }));
+  if(p.photoId){ photoDel(p.photoId); delete photoUrlCache[p.photoId]; }
+  DB.postures = DB.postures.filter(x=>x.id!==p.id);
+  saveData();
+  show(postureReturn);
+}
+async function photoPicked(input){
+  const file = input.files[0];
+  if(!file) return;
+  toast("Processing photo…");
+  try{
+    const blob = await compressImage(file);
+    const p = posture(editingPostureId);
+    // save current form state before re-render
+    stashPostureForm(p);
+    if(p.photoId){ photoDel(p.photoId); delete photoUrlCache[p.photoId]; }
+    p.photoId = uid();
+    await photoPut(p.photoId, blob);
+    saveData();
+    renderPosture();
+    toast("Photo added 📷");
+  }catch(e){ console.error(e); toast("Couldn't process that photo"); }
+}
+function removePhoto(){
+  const p = posture(editingPostureId);
+  stashPostureForm(p);
+  if(p.photoId){ photoDel(p.photoId); delete photoUrlCache[p.photoId]; }
+  p.photoId = null;
+  saveData(); renderPosture();
+}
+function stashPostureForm(p){
+  const nameEl = document.getElementById("p_name");
+  if(!nameEl) return;
+  if(nameEl.value.trim()) p.name = nameEl.value.trim();
+  p.equipment = document.querySelector("#p_eq button.on")?.dataset.v || p.equipment;
+  p.defaultDuration = parseInt(document.getElementById("p_dur").value)||p.defaultDuration;
+  const reps = document.getElementById("p_reps").value;
+  p.defaultReps = reps==="" ? null : (parseInt(reps)||null);
+  p.setupCues = collectCues("setup");
+  p.implementingCues = collectCues("implementing");
+  p.generalCues = collectCues("general");
+  p.modifications = collectCues("mods");
+}
+
+/* ================================================================
+   PRACTICE
+   ================================================================ */
+let prState = null; // {flat:[{item,posture,sub,newSub}], idx, quiz, showTimer, revealed, timerStart, timerHandle}
+
+function renderSetup(){
+  const s = seq();
+  const count = s.subsections.reduce((a,sub)=>a+sub.items.length,0);
+  const html = `
+  <div class="topbar"><h1>Practice</h1></div>
+  <div class="card">
+    <div style="font-weight:600; font-size:17px">${esc(s.name)}</div>
+    <div class="muted">${count} movement${count===1?"":"s"} · ${fmtSec(seqTotal(s))} planned · target ${s.targetMinutes} min</div>
+  </div>
+  <div class="card setup-opt">
+    <div style="font-weight:600; margin-bottom:2px">View</div>
+    <div class="faint" style="margin-bottom:6px">Quiz mode shows only the posture name — tap to reveal your cues.</div>
+    <div class="seg" id="s_view">
+      <button data-v="full" class="on" onclick="segPick(this)">Full view</button>
+      <button data-v="quiz" onclick="segPick(this)">Quiz mode</button>
+    </div>
+  </div>
+  <div class="card setup-opt">
+    <div style="font-weight:600; margin-bottom:2px">Stopwatch</div>
+    <div class="faint" style="margin-bottom:6px">Counts up on each movement. It never advances anything — you're always in control.</div>
+    <div class="seg" id="s_timer">
+      <button data-v="on" class="on" onclick="segPick(this)">Show</button>
+      <button data-v="off" onclick="segPick(this)">Hide</button>
+    </div>
+  </div>
+  <button class="btn block" style="margin-top:8px" ${count===0?"disabled":""} onclick="startPractice()">Begin practice</button>
+  ${count===0?`<div class="empty" style="margin-top:14px">Add movements to your sequence first.</div>`:""}`;
+  document.getElementById("view-setup").innerHTML = html;
+}
+
+function startPractice(){
+  const s = seq();
+  const flat = [];
+  s.subsections.forEach(sub=>{
+    sub.items.forEach((it,ii)=>{
+      const p = posture(it.postureId);
+      if(!p) return;
+      flat.push({item:it, posture:p, sub, newSub: ii===0});
+    });
+  });
+  if(!flat.length) return;
+  prState = {
+    flat, idx:0,
+    quiz: document.querySelector("#s_view button.on").dataset.v==="quiz",
+    showTimer: document.querySelector("#s_timer button.on").dataset.v==="on",
+    revealed:false, timerStart:Date.now(), timerHandle:null,
+  };
+  show("practice");
+  renderPractice();
+  keepAwake(true);
+}
+function endPractice(){
+  if(prState?.timerHandle) clearInterval(prState.timerHandle);
+  prState = null;
+  keepAwake(false);
+  show("setup");
+}
+function prGo(dir){
+  const st = prState;
+  if(!st) return;
+  const ni = st.idx + dir;
+  if(ni < 0) return;
+  if(ni >= st.flat.length){ renderPracticeDone(); return; }
+  st.idx = ni; st.revealed = false; st.timerStart = Date.now();
+  renderPractice();
+}
+function prReveal(){ prState.revealed = true; renderPractice(); }
+
+function cueBlock(label, arr){
+  if(!arr || !arr.length) return "";
+  return `<div class="cgroup"><div class="clabel">${label}</div><ul>${arr.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`;
+}
+function renderPractice(){
+  const st = prState;
+  if(!st) return;
+  const {item, posture:p, sub, newSub} = st.flat[st.idx];
+  const showCues = !st.quiz || st.revealed;
+  const isLast = st.idx === st.flat.length-1;
+  const html = `
+  <div class="pr-wrap">
+    <div class="pr-top">
+      <button class="exit" onclick="endPractice()">✕ End</button>
+      <span>${fmtSec(subsecTotal(sub))} / ${sub.budgetMinutes} min section</span>
+    </div>
+    <div class="pr-subsec">${esc(sub.title)}</div>
+    ${newSub && st.idx>0 ? `<div class="pr-newsec">— New subsection —</div>`:""}
+    <div class="pr-main">
+      ${p.photoId && showCues ? `<img class="pr-img" data-photo="${p.photoId}" alt="">`:""}
+      <div class="pr-name">${esc(p.name)}</div>
+      <div class="pr-badges">
+        ${eqBadge(p.equipment)}${sideBadge(item.side)}
+        ${item.reps?`<span class="badge reps">${item.reps} reps</span>`:""}
+        <span class="badge reps">${fmtSec(item.durationSec)} planned</span>
+      </div>
+      ${st.showTimer?`<div class="pr-timer" id="prTimer">0:00</div>`:""}
+      ${showCues ? `<div class="pr-cues">
+          ${cueBlock("Setup", p.setupCues)}
+          ${cueBlock("Implementing", p.implementingCues)}
+          ${cueBlock("General", p.generalCues)}
+          ${cueBlock("Modifications", p.modifications)}
+          ${!(p.setupCues?.length||p.implementingCues?.length||p.generalCues?.length||p.modifications?.length)?`<div class="faint" style="text-align:center">No cues yet for this posture.</div>`:""}
+        </div>`
+      : `<button class="btn secondary pr-reveal" onclick="prReveal()">Show cues</button>`}
+    </div>
+    <div class="pr-progress">${st.idx+1} of ${st.flat.length}</div>
+    <div class="pr-nav">
+      <button class="prev" ${st.idx===0?"disabled":""} onclick="prGo(-1)">‹ Back</button>
+      <button class="next ${isLast?'finish':''}" onclick="prGo(1)">${isLast?"Finish ✓":"Next ›"}</button>
+    </div>
+  </div>`;
+  document.getElementById("view-practice").innerHTML = html;
+  hydratePhotos(document.getElementById("view-practice"));
+  if(st.timerHandle) clearInterval(st.timerHandle);
+  if(st.showTimer){
+    const tick = ()=>{
+      const el = document.getElementById("prTimer");
+      if(el) el.textContent = fmtSec((Date.now()-st.timerStart)/1000);
+    };
+    tick();
+    st.timerHandle = setInterval(tick, 500);
+  }
+}
+function renderPracticeDone(){
+  if(prState?.timerHandle) clearInterval(prState.timerHandle);
+  keepAwake(false);
+  document.getElementById("view-practice").innerHTML = `
+  <div class="pr-wrap">
+    <div class="pr-done">
+      <div class="big">🌿</div>
+      <h2 style="margin:10px 0 6px">Sequence complete</h2>
+      <div class="muted">Nice work. See you on the mat.</div>
+    </div>
+    <div class="pr-nav">
+      <button class="prev" onclick="prState.idx=prState.flat.length-1; prState.revealed=false; prState.timerStart=Date.now(); renderPractice(); keepAwake(true);">‹ Back</button>
+      <button class="next finish" onclick="endPractice()">Done</button>
+    </div>
+  </div>`;
+}
+
+/* keep screen awake during practice (best-effort) */
+let wakeLock = null;
+async function keepAwake(on){
+  try{
+    if(on && "wakeLock" in navigator){ wakeLock = await navigator.wakeLock.request("screen"); }
+    else if(wakeLock){ wakeLock.release(); wakeLock = null; }
+  }catch(e){ /* not critical */ }
+}
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState==="visible" && prState) keepAwake(true);
+});
+
+/* ================================================================
+   MORE — backup / restore / about
+   ================================================================ */
+function renderMore(){
+  const s = seq();
+  const count = DB.postures.length;
+  document.getElementById("view-more").innerHTML = `
+  <div class="topbar"><h1>More</h1></div>
+  <div class="card">
+    <div style="font-weight:600">Backup</div>
+    <div class="faint" style="margin:4px 0 10px">Saves everything — sequence, library, cues and photos — to a single file you can stash in Files or iCloud. This is also your migration path if you build a bigger app later.</div>
+    <button class="btn secondary block" onclick="doBackup()">Save backup file</button>
+  </div>
+  <div class="card">
+    <div style="font-weight:600">Restore</div>
+    <div class="faint" style="margin:4px 0 10px">Load a backup file. Replaces everything currently in the app.</div>
+    <button class="btn secondary block" onclick="document.getElementById('restoreFile').click()">Restore from file</button>
+    <input type="file" id="restoreFile" accept=".json,application/json" class="hidden" onchange="doRestore(this)">
+  </div>
+  <div class="card">
+    <div class="faint">Sculpt Flow · ${count} posture${count===1?"":"s"} in library · data lives only on this device in the browser. Don't clear this site's browsing data without a backup.</div>
+  </div>`;
+}
+async function doBackup(){
+  toast("Preparing backup…");
+  const photos = {};
+  for(const p of DB.postures){
+    if(!p.photoId) continue;
+    const blob = await photoGet(p.photoId);
+    if(blob) photos[p.photoId] = await blobToDataUrl(blob);
+  }
+  const payload = {app:"sculptflow", exportedAt:new Date().toISOString(), data:DB, photos};
+  const blob = new Blob([JSON.stringify(payload)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const d = new Date();
+  a.download = `sculptflow-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  toast("Backup saved 💾");
+}
+function blobToDataUrl(blob){
+  return new Promise(res=>{ const r = new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(blob); });
+}
+function dataUrlToBlob(durl){
+  const [meta, b64] = durl.split(",");
+  const mime = meta.match(/data:(.*?);/)[1];
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  return new Blob([arr], {type:mime});
+}
+async function doRestore(input){
+  const file = input.files[0];
+  input.value = "";
+  if(!file) return;
+  try{
+    const payload = JSON.parse(await file.text());
+    if(payload.app!=="sculptflow" || !payload.data) throw new Error("not a sculptflow backup");
+    if(!confirm("Replace everything in the app with this backup?")) return;
+    DB = payload.data;
+    saveData();
+    for(const [pid, durl] of Object.entries(payload.photos||{})){
+      await photoPut(pid, dataUrlToBlob(durl));
+      delete photoUrlCache[pid];
+    }
+    toast("Backup restored ✓");
+    show("seq");
+  }catch(e){ console.error(e); toast("⚠️ Couldn't read that backup file"); }
+}
+
+/* ================================================================
+   INIT
+   ================================================================ */
+(async function init(){
+  loadData();
+  try{ await idbOpen(); }catch(e){ console.warn("IndexedDB unavailable", e); }
+  try{ if(navigator.storage?.persist) navigator.storage.persist(); }catch(e){}
+  show("seq");
+})();
+</script>
+</body>
+</html>
